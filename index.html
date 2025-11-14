@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo de Sustentabilidade</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a8e063, #56ab2f);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background: linear-gradient(120deg, #56ab2f, #a8e063, #f1f2b5);
+      background-size: 300% 300%;
+      animation: gradientMove 8s ease infinite;
+    }
+
+    @keyframes gradientMove {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 2em;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    }
+
+    #cadastro, #tabuleiro, #pergunta-container, #vencedor-container {
+      background: #ffffffd8;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      text-align: center;
+      display: none;
+      width: 90%;
+      max-width: 600px;
+    }
+
+    #cadastro.active, #tabuleiro.active, #pergunta-container.active, #vencedor-container.active {
+      display: block;
+    }
+
+    .tabuleiro {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-gap: 4px;
+      margin: 20px auto;
+    }
+
+    .casa {
+      width: 35px;
+      height: 35px;
+      background: #e9f6ee;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s ease;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .casa:hover {
+      transform: scale(1.1);
+      background: #d7f0d8;
+    }
+
+    .jogador {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      position: absolute;
+    }
+
+    .j1 { background: #1b5e20; top: 3px; left: 3px; }
+    .j2 { background: #2e7d32; top: 3px; right: 3px; }
+    .j3 { background: #66bb6a; bottom: 3px; left: 3px; }
+    .j4 { background: #a5d6a7; bottom: 3px; right: 3px; }
+
+    button {
+      background: #56ab2f;
+      color: white;
+      border: none;
+      padding: 10px 25px;
+      margin: 5px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #3a7d24;
+      transform: scale(1.05);
+    }
+
+    #resultado {
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 1.1em;
+      color: #2e7d32;
+    }
+
+    #vencedor-container h2 {
+      color: #388e3c;
+      font-size: 1.5em;
+    }
+
+    .opcao-btn {
+      display: block;
+      margin: 8px auto;
+      background: #81c784;
+      border-radius: 8px;
+      width: 80%;
+    }
+
+    .opcao-btn:hover {
+      background: #66bb6a;
+    }
+  </style>
+</head>
+<body>
+  <h1>Jogo de Sustentabilidade</h1>
+
+  <div id="cadastro" class="active">
+    <h2>Cadastro dos Jogadores</h2>
+    <div id="inputs-jogadores"></div>
+    <button onclick="adicionarJogador()">+ Jogador</button>
+    <button onclick="iniciarJogo()">Iniciar Jogo</button>
+  </div>
+
+  <div id="tabuleiro">
+    <h2>Tabuleiro</h2>
+    <div class="tabuleiro" id="casas"></div>
+    <p id="vez-jogador"></p>
+    <button onclick="fazerPergunta()">Responder Pergunta</button>
+    <button onclick="reiniciarJogo()">Reiniciar Jogo</button>
+  </div>
+
+  <div id="pergunta-container">
+    <h3 id="pergunta"></h3>
+    <div id="opcoes"></div>
+    <div id="resultado"></div>
+    <button onclick="proximaPergunta()" id="prox-btn" style="display:none;">Continuar</button>
+  </div>
+
+  <div id="vencedor-container">
+    <h2 id="vencedor"></h2>
+    <button onclick="novoJogo()">Novo Jogo</button>
+  </div>
+
+  <script>
+    const totalCasas = 30;
+    let jogadores = [];
+    let posicoes = [];
+    let jogadorAtual = 0;
+    let perguntaAtual;
+
+    // Perguntas sobre sustentabilidade (tópicos variados: ODS, consumo, energia, resíduos, água, políticas etc.)
+    const perguntas = [
+      {tema:'Conceito', q:'O que é sustentabilidade?', op:['Atender às necessidades do presente sem comprometer as futuras','Crescimento econômico a qualquer custo','Aumento do consumo','Uso ilimitado de recursos'], c:0, exp:'Sustentabilidade equilibra economia, sociedade e meio ambiente para o futuro.'},
+      {tema:'ODS', q:'O que significa ODS?', op:['Organização de Desenvolvimento Sustentável','Objetivos de Desenvolvimento Sustentável','Órgão de Defesa Social','Organização de Direitos Sociais'], c:1, exp:'ODS são metas da ONU para 2030 voltadas ao desenvolvimento sustentável.'},
+      {tema:'Consumo', q:'Qual prática reduz impacto ambiental no consumo?', op:['Comprar produtos reutilizáveis','Comprar mais embalagens','Descartar produtos antigos rapidamente','Evitar reciclagem'], c:0, exp:'Reutilizar reduz a extração de recursos e a geração de resíduos.'},
+      {tema:'Energia', q:'Qual é uma fonte de energia renovável?', op:['Petróleo','Carvão','Solar','Gás natural'], c:2, exp:'Energia solar é renovável pois depende do sol, recurso inesgotável no curto prazo.'},
+      {tema:'Água', q:'Uma ação para economizar água doméstica é:', op:['Consertar vazamentos','Deixar torneira aberta','Lavar a calçada com mangueira','Banho de 2 horas'], c:0, exp:'Consertar vazamentos evita desperdício contínuo de água.'},
+      {tema:'Resíduos', q:'O que representa a hierarquia de resíduos?', op:['Reduzir, Reutilizar, Reciclar','Reciclar, Comprar, Descartar','Queimar, Descartar, Comprar','Descartar em rios'], c:0, exp:'A hierarquia prioriza evitar geração, depois reutilizar e só então reciclar.'},
+      {tema:'Transporte', q:'Uma medida sustentável no transporte urbano é:', op:['Incentivar transporte público e bicicletas','Construir mais estacionamentos','Aumentar carros por família','Reduzir ciclovias'], c:0, exp:'Transporte público e ciclovias reduzem emissões e congestionamento.'},
+      {tema:'Alimentação', q:'Qual escolha reduz pegada ambiental alimentar?', op:['Aumentar consumo de alimentos ultraprocessados','Priorizar alimentos locais e sazonais','Importar tudo de longe','Consumir mais carne processada'], c:1, exp:'Alimentos locais/sazonais requerem menos transporte e menos impactos.'},
+      {tema:'Biodiversidade', q:'Por que conservar biodiversidade?', op:['Mantém serviços ecossistêmicos essenciais','Aumenta poluição','Diminui qualidade do solo','Reduz turismo'], c:0, exp:'Biodiversidade sustenta polinização, purificação de água e outros serviços.'},
+      {tema:'Políticas', q:'O que é importante em políticas públicas sustentáveis?', op:['Transparência, participação e metas claras','Segredo e decisões unilaterais','Apenas incentivos fiscais para grandes empresas','Destruição de áreas naturais'], c:0, exp:'Boas políticas envolvem a sociedade e definem metas mensuráveis.'}
+    ];
+
+    function adicionarJogador(){
+      const container=document.getElementById('inputs-jogadores');
+      if(container.children.length<8){
+        const input=document.createElement('input');
+        input.placeholder=`Nome do jogador ${container.children.length/2+1}`;
+        container.appendChild(input);
+        container.appendChild(document.createElement('br'));
+      }
+    }
+
+    function iniciarJogo(){
+      const nomes=Array.from(document.querySelectorAll('#inputs-jogadores input')).map(i=>i.value.trim()).filter(n=>n);
+      if(nomes.length===0) return alert('Adicione pelo menos um jogador.');
+      jogadores=nomes;
+      posicoes=Array(jogadores.length).fill(0);
+      document.getElementById('cadastro').classList.remove('active');
+      document.getElementById('tabuleiro').classList.add('active');
+      criarTabuleiro(); atualizarTabuleiro(); mostrarVez();
+    }
+
+    function criarTabuleiro(){
+      const tabuleiro=document.getElementById('casas');
+      tabuleiro.innerHTML='';
+      for(let i=0;i<totalCasas;i++){
+        const casa=document.createElement('div');
+        casa.classList.add('casa');
+        // opcional: marcar casas especiais
+        if((i+1) % 5 === 0){
+          casa.style.border='2px dashed rgba(0,0,0,0.06)';
+        }
+        tabuleiro.appendChild(casa);
+      }
+    }
+
+    function atualizarTabuleiro(){
+      const casas=document.querySelectorAll('.casa');
+      casas.forEach(c=>c.innerHTML='');
+      jogadores.forEach((_,i)=>{
+        const marcador=document.createElement('div');
+        marcador.classList.add('jogador',`j${i+1}`);
+        casas[posicoes[i]].appendChild(marcador);
+      });
+    }
+
+    function mostrarVez(){
+      document.getElementById('vez-jogador').innerText=`Vez de ${jogadores[jogadorAtual]}`;
+    }
+
+    function fazerPergunta(){
+      perguntaAtual=perguntas[Math.floor(Math.random()*perguntas.length)];
+      document.getElementById('tabuleiro').classList.remove('active');
+      document.getElementById('pergunta-container').classList.add('active');
+      document.getElementById('pergunta').innerText=`[${perguntaAtual.tema}] `+perguntaAtual.q;
+      const opDiv=document.getElementById('opcoes');
+      opDiv.innerHTML='';
+      perguntaAtual.op.forEach((opc,i)=>{
+        const btn=document.createElement('button');
+        btn.textContent=opc;
+        btn.classList.add('opcao-btn');
+        btn.onclick=()=>verificarResposta(i);
+        opDiv.appendChild(btn);
+      });
+      document.getElementById('resultado').innerText='';
+      document.getElementById('prox-btn').style.display='none';
+    }
+
+    function verificarResposta(i){
+      const resDiv=document.getElementById('resultado');
+      if(i===perguntaAtual.c){
+        resDiv.style.color='#2e7d32';
+        resDiv.innerText='Correto! '+perguntaAtual.exp;
+        // mover mais casas se correto
+        posicoes[jogadorAtual]=Math.min(posicoes[jogadorAtual]+2,totalCasas-1);
+      } else {
+        resDiv.style.color='#d32f2f';
+        resDiv.innerText='Errado! '+perguntaAtual.exp;
+        // penalidade moderada
+        posicoes[jogadorAtual]=Math.max(posicoes[jogadorAtual]-1,0);
+      }
+      atualizarTabuleiro();
+      document.getElementById('prox-btn').style.display='block';
+    }
+
+    function proximaPergunta(){
+      if(posicoes[jogadorAtual]>=totalCasas-1){
+        document.getElementById('pergunta-container').classList.remove('active');
+        document.getElementById('vencedor-container').classList.add('active');
+        document.getElementById('vencedor').innerText=`${jogadores[jogadorAtual]} venceu o jogo! 🏆`;
+        return;
+      }
+      jogadorAtual=(jogadorAtual+1)%jogadores.length;
+      document.getElementById('pergunta-container').classList.remove('active');
+      document.getElementById('tabuleiro').classList.add('active');
+      mostrarVez();
+    }
+
+    function novoJogo(){location.reload();}
+
+    function reiniciarJogo(){
+      posicoes=Array(jogadores.length).fill(0);
+      jogadorAtual=0;
+      atualizarTabuleiro(); mostrarVez();
+    }
+  </script>
+</body>
+</html>
+
+
+
